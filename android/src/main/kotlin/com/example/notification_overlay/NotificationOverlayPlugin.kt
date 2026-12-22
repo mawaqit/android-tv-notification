@@ -25,6 +25,7 @@ class NotificationOverlayPlugin: FlutterPlugin, MethodCallHandler, ActivityAware
     private lateinit var context: Context
     private lateinit var notificationOverlay: NotificationOverlay
     private var activity: Activity? = null
+    private var activityBinding: ActivityPluginBinding? = null
     private var pendingResult: Result? = null
     private val OVERLAY_PERMISSION_REQ_CODE = 1234
 
@@ -138,7 +139,7 @@ class NotificationOverlayPlugin: FlutterPlugin, MethodCallHandler, ActivityAware
                         context.startActivity(intent)
                         
                         if (isAndroidTV()) {
-                            android.os.Handler().postDelayed({
+                            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                                 context.getSharedPreferences("overlay_prefs", Context.MODE_PRIVATE)
                                     .edit()
                                     .putBoolean("overlay_granted", true)
@@ -147,7 +148,7 @@ class NotificationOverlayPlugin: FlutterPlugin, MethodCallHandler, ActivityAware
                                 pendingResult = null
                             }, 1000)
                         } else {
-                            android.os.Handler().postDelayed({
+                            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                                 pendingResult?.success(Settings.canDrawOverlays(context))
                                 pendingResult = null
                             }, 1000)
@@ -166,20 +167,26 @@ class NotificationOverlayPlugin: FlutterPlugin, MethodCallHandler, ActivityAware
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        activityBinding = binding
         activity = binding.activity
         binding.addActivityResultListener(this)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
+        activityBinding?.removeActivityResultListener(this)
+        activityBinding = null
         activity = null
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
+        activityBinding = binding
         activity = binding.activity
         binding.addActivityResultListener(this)
     }
 
     override fun onDetachedFromActivity() {
+        activityBinding?.removeActivityResultListener(this)
+        activityBinding = null
         activity = null
     }
 
